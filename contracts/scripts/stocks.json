@@ -1,0 +1,145 @@
+[
+ {
+  "symbol": "NVDAc",
+  "name": "NVIDIA Corporation",
+  "address": "0xb20000000000000000000078ee7ce2fE4908108C",
+  "decimals": 8,
+  "feed": "0x04689a41629776563E6822F76f2e57D148d28513",
+  "icon": "https://metadata.coinbase.com/equity_icons/1fee9b7a44e800d438dd9d96c3283e05784c925c2c871a48ff735950740b551a.png",
+  "supply": 75233.62950091,
+  "nav": 147.14204341,
+  "multiplier": 1.0005379395763694
+ },
+ {
+  "symbol": "GOOGLc",
+  "name": "Alphabet Inc.",
+  "address": "0xb2000000000000000000002D0BA3164cc74f58B7",
+  "decimals": 8,
+  "feed": "0x5bF49E0ffA937CE2FfF033c739aD7C634c4D34F2",
+  "icon": "https://metadata.coinbase.com/equity_icons/0e80e31df40f7c42b49a3c7f6d23c6351625d73f235aeb69006ddee9221702b0.png",
+  "supply": 37145.34106491,
+  "nav": 288.46171243,
+  "multiplier": 1.0003771186767842
+ },
+ {
+  "symbol": "METAc",
+  "name": "Meta Platforms Inc.",
+  "address": "0xb2000000000000000000008bC8786B856E61707C",
+  "decimals": 8,
+  "feed": "0x6526aE6797A76123638b863AeE4dD27Ba4E4b27D",
+  "icon": "https://metadata.coinbase.com/equity_icons/1cedbfb3caee9498470945ff5041715b8c90921d904b3567a43bc4df82069e66.png",
+  "supply": 9492.36471364,
+  "nav": 621.49211907,
+  "multiplier": 1.0003137922895982
+ },
+ {
+  "symbol": "SPCXc",
+  "name": "Space Exploration Technologies Corp.",
+  "address": "0xb2000000000000000000007b9fcbd005511aCBd5",
+  "decimals": 8,
+  "feed": "0x6A634B235903C4ad6376892180d6fF8612e3Fa68",
+  "icon": "https://metadata.coinbase.com/equity_icons/79fa65beabbe27c7b84a38b8f67a492793a0c203a5312c8feddc23e4b7c66b79.png",
+  "supply": 30204.40648663,
+  "nav": 137.40377894,
+  "multiplier": 1
+ },
+ {
+  "symbol": "TSLAc",
+  "name": "Tesla Inc.",
+  "address": "0xb2000000000000000000001e800a7f5189430cD0",
+  "decimals": 8,
+  "feed": "0xFaf869185383a24F8cb00e27BdA6b63B9905DCb4",
+  "icon": "https://metadata.coinbase.com/equity_icons/a3b67028295d0e9fa3182c867b8a9afed5ebcbd8c012de3a46e160ae5e490980.png",
+  "supply": 6233.11196111,
+  "nav": 418.26810548,
+  "multiplier": 1
+ },
+ {
+  "symbol": "AMZNc",
+  "name": "Amazon.com Inc.",
+  "address": "0xb200000000000000000000d9192b6B456483C2E8",
+  "decimals": 8,
+  "feed": "0x06A8E4b3aBB3B7543d8396FB2B763d22820cB295",
+  "icon": "https://metadata.coinbase.com/equity_icons/06d3c2cac2c89e3a8bc4b2fe40ff259f104b55244321dea400e44b22f215896b.png",
+  "supply": 9204.50295316,
+  "nav": 255.93094368,
+  "multiplier": 1
+ },
+ {
+  "symbol": "AAPLc",
+  "name": "Apple Inc.",
+  "address": "0xb200000000000000000000C2e324d24d7eEcd1fb",
+  "decimals": 8,
+  "feed": "0x787f13dEa48Db0897CbCDD985de77809D837F988",
+  "icon": "https://metadata.coinbase.com/equity_icons/873819f4b14efe44b94abecbc8e8864d2998163abd0ca55b449ee6eb07d0d94c.png",
+  "supply": 6261.04206118,
+  "nav": 346.28956793,
+  "multiplier": 1.0005003893019802
+ },
+ {
+  "symbol": "MSTRc",
+  "name": "Strategy Inc.",
+  "address": "0xb2000000000000000000004884b426556b92883d",
+  "decimals": 8,
+  "feed": "0xB3cE282CD188b35DA0E38D8Bc7d58e33173D202a",
+  "icon": "https://metadata.coinbase.com/equity_icons/496024423dd795f8b547ffa0668f12a1e6bf09af247534754546a1a6661c7969.png",
+  "supply": 26338.97804302,
+  "nav": 70.64695823,
+  "multiplier": 1
+ },
+ {
+  "symbol": "SNDKc",
+  "name": "Sandisk Corporation",
+  "address": "0xb200000000000000000000397293Cb8cda9a10c5",
+  "decimals": 8,
+  "feed": "0x388b0dC46C0Fb05A74BeE0994fa5b02c6Fcca2eA",
+  "icon": "https://metadata.coinbase.com/equity_icons/495de6bc9902690826d533b9506494890f59d611d10f04231c00936f659bb0cb.png",
+  "supply": 2224.66353669,
+  "nav": 803.18671968,
+  "multiplier": 8
+ },
+ {
+  "symbol": "ANTc",
+  "name": "Anthropic, PBC",
+  "address": "0xb20000000000000000000016e38FD364d271Ba28",
+  "decimals": 8,
+  "feed": "0xeEDc7412E991a3F2BD693eb2aC7fB0F27d4660dA",
+  "icon": "https://metadata.coinbase.com/equity_icons/8ab0b05f5367f9125e4c94b1c792d6c31c784dddeb42a3fcbf93b242e8f8645d.png",
+  "supply": 11371.58099715,
+  "nav": 118.94640251,
+  "multiplier": 1
+ },
+ {
+  "symbol": "MSFTc",
+  "name": "Microsoft Corporation",
+  "address": "0xB200000000000000000000Ab99cFa739E253872B",
+  "decimals": 8,
+  "feed": "0xeB10A6c9aa7E537aEd766C08c35Dae35B321b18c",
+  "icon": "https://metadata.coinbase.com/equity_icons/e90930ade985016f48816c6bd9fd1e8274b28507f4833881b3a16c77c2a3e2e7.png",
+  "supply": 2713.78710146,
+  "nav": 462.5041923,
+  "multiplier": 1
+ },
+ {
+  "symbol": "CRCLc",
+  "name": "Circle Internet Group Inc.",
+  "address": "0xB20000000000000000000019f6E7C675b73C2e4D",
+  "decimals": 8,
+  "feed": "0x0231cF2635D1E17bB5c2462cc7504Ba1fBd61f33",
+  "icon": "https://metadata.coinbase.com/equity_icons/f217835f2637739f460cc9335a59ec96011c1b9510a40cee3243aeef50eb7a45.png",
+  "supply": 3793.01009001,
+  "nav": 45.07661576,
+  "multiplier": 1
+ },
+ {
+  "symbol": "INTCc",
+  "name": "Intel Corporation",
+  "address": "0xB2000000000000000000004AFF16039bA04bdFBc",
+  "decimals": 8,
+  "feed": "0xAB657C39bac0D5886250D70849e2E3E008F2EECB",
+  "icon": "https://metadata.coinbase.com/equity_icons/cc2d84b704e34b83b5fc1f3b0e89c67e5ccc9142e666a50a5cbde261cf09e2aa.png",
+  "supply": 2275.78199869,
+  "nav": 61.04808029,
+  "multiplier": 1
+ }
+]
