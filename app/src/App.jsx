@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useAccount, useConnect, useDisconnect, useWriteContract } from 'wagmi'
+import { useAccount, useConnect, useDisconnect } from 'wagmi'
 import { parseUnits } from 'viem'
 import StrataChart from './Strata.jsx'
 import { tranche, note, writer, TRANCHE, MARKET, SIGMA } from './math.js'
-import { stocks, readPrices, DEPLOYMENTS, DATA_SUFFIX, USDC, erc20Abi, trancheAbi, marketAbi } from './chain.js'
+import { stocks, readPrices, DEPLOYMENTS, trancheAbi, marketAbi } from './chain.js'
+import { useStrata } from './useStrata.js'
+import Positions from './Positions.jsx'
 
 const tick = (s) => s.replace(/c$/, '')
 const pct = (x, d = 1) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(d)}%`
@@ -21,6 +23,7 @@ export default function App() {
   const [sym, setSym] = useState('NVDAc')
   const [product, setProduct] = useState('tranche')
   const [move, setMove] = useState(0.12)
+  const [view, setView] = useState('trade')
 
   useEffect(() => {
     let on = true
@@ -40,6 +43,11 @@ export default function App() {
           Strata
         </div>
         <p className="bar-note">Structured products on tokenized stocks, settled by Chainlink on Base</p>
+        <nav className="views" aria-label="Views">
+          {[['trade', 'Trade'], ['positions', 'Positions']].map(([id, label]) => (
+            <button key={id} className={view === id ? 'view on' : 'view'} onClick={() => setView(id)} aria-pressed={view === id}>{label}</button>
+          ))}
+        </nav>
         <Wallet />
       </header>
 
@@ -50,7 +58,7 @@ export default function App() {
             const p = prices[s.symbol]?.price ?? Number(s.nav)
             return (
               <li key={s.symbol}>
-                <button className={s.symbol === sym ? 'row on' : 'row'} onClick={() => setSym(s.symbol)} aria-pressed={s.symbol === sym}>
+                <button className={s.symbol === sym && view === 'trade' ? 'row on' : 'row'} onClick={() => { setSym(s.symbol); setView('trade') }} aria-pressed={s.symbol === sym}>
                   <span className="row-sym">{tick(s.symbol)}</span>
                   <span className="row-px">{usd(p)}</span>
                   <span className="row-name">{s.name.replace(/,? (Inc|Corporation|PBC|Platforms|Group|Inc\.).*$/, '')}</span>
@@ -63,7 +71,7 @@ export default function App() {
         <p className="tape-foot">{Object.keys(prices).length ? 'Prices from Chainlink NAV feeds, Base mainnet' : 'Loading Chainlink feeds…'}</p>
       </aside>
 
-      <main className="desk">
+      {view === 'positions' ? <main className="desk"><Positions onTrade={() => setView('trade')} /></main> : <main className="desk">
         <div className="desk-head">
           <div>
             <h1 className="desk-title">{tick(sym)} <span className="desk-px">{usd(spot)}</span></h1>
@@ -79,7 +87,7 @@ export default function App() {
         {product === 'tranche' && <TrancheDesk sym={sym} spot={spot} move={move} setMove={setMove} />}
         {product === 'note' && <NoteDesk sym={sym} spot={spot} move={move} setMove={setMove} />}
         {product === 'yield' && <YieldDesk sym={sym} spot={spot} move={move} setMove={setMove} />}
-      </main>
+      </main>}
     </div>
   )
 }
@@ -118,7 +126,7 @@ function TrancheDesk({ sym, spot, move, setMove }) {
           ? [['Fixed rate', pctU(t.coupon, 2) + ' APR'], ['Protected until a drop of', pctU(t.seniorSafeTo, 1)], ['Term', '7 days']]
           : [['Leverage', t.leverage.toFixed(2) + 'x'], ['Pays senior', pctU(t.coupon, 2) + ' APR'], ['Term', '7 days']]}
         action={side === 'senior' ? 'Deposit as senior' : 'Deposit as junior'}
-        run={(w, d) => w.deposit('tranche', d.tranche, [side === 'senior', parseUnits(amt || '0', 8)], d.stock)}
+        run={(s, d) => { const a = parseUnits(amt || '0', 8); return s.approveAndSend(d.stock, a, d.tranche, trancheAbi, 'deposit', [side === 'senior', a]) }}
       />}
     />
   )
@@ -163,9 +171,11 @@ function NoteDesk({ sym, spot, move, setMove }) {
         ]}
         greeks={n.greeks} notional={usdIn}
         action="Buy note"
-        run={(w, d) => w.deposit('market', d.market,
-          [parseUnits(amt || '0', 6), parseUnits(floor.toFixed(4), 18), parseUnits(strike.toFixed(4), 18), parseUnits((n.participation * 0.98).toFixed(6), 18)],
-          USDC, 'buyNote', parseUnits(amt || '0', 6))}
+        run={(s, d) => {
+          const a = parseUnits(amt || '0', 6)
+          return s.approveAndSend(d.usdc, a, d.market, marketAbi, 'buyNote',
+            [a, parseUnits(floor.toFixed(4), 18), parseUnits(strike.toFixed(4), 18), parseUnits((n.participation * 0.98).toFixed(6), 18)])
+        }}
       />}
     />
   )
@@ -206,7 +216,7 @@ function YieldDesk({ sym, spot, move, setMove }) {
           ['Autocall barrier', '+5% at the weekly close'],
         ]}
         action="Deposit stock"
-        run={(wr, d) => wr.deposit('market', d.market, [parseUnits(amt || '0', 8)], d.stock, 'depositWriter')}
+        run={(s, d) => { const a = parseUnits(amt || '0', 8); return s.approveAndSend(d.stock, a, d.market, marketAbi, 'depositWriter', [a]) }}
       />}
     />
   )
@@ -243,26 +253,14 @@ function Slider({ label, value, min, max, step, fmt, onChange, hint }) {
   )
 }
 
-function useStrataWrite() {
-  const { writeContractAsync } = useWriteContract()
-  return {
-    async deposit(kind, target, args, token, fn, approveAmt) {
-      const abi = kind === 'tranche' ? trancheAbi : marketAbi
-      const amount = approveAmt ?? args[args.length - 1]
-      await writeContractAsync({ address: token, abi: erc20Abi, functionName: 'approve', args: [target, amount], dataSuffix: DATA_SUFFIX })
-      return writeContractAsync({ address: target, abi, functionName: fn ?? 'deposit', args, dataSuffix: DATA_SUFFIX })
-    },
-  }
-}
-
 function Ticket({ sym, sides, side, setSide, amount, setAmount, unit, usdValue, terms, greeks, notional, action, run }) {
   const { isConnected } = useAccount()
-  const writer = useStrataWrite()
+  const strata = useStrata()
   const [status, setStatus] = useState('')
   const dep = DEPLOYMENTS[sym]
   const live = Boolean(dep)
   const submit = async () => {
-    try { setStatus('Confirm in your wallet'); await run(writer, dep); setStatus('Done. Your position is in the vault.') }
+    try { setStatus('Confirm the approval, then the deposit, in your wallet'); await run(strata, dep); setStatus('Done. See it under Positions.') }
     catch (e) { setStatus(e.shortMessage || 'Transaction was not sent.') }
   }
   return (

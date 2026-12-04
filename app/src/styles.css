@@ -41,6 +41,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .wallet { border: 1px solid var(--seam); background: var(--shale); border-radius: 999px; padding: 8px 16px; font-weight: 500; font-size: 14px; }
 .wallet:hover { border-color: var(--dust); }
 
+.views { display: flex; gap: 2px; background: var(--shale); padding: 3px; border-radius: 999px; }
+.view { border: 0; background: none; padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--dust); }
+.view.on { background: var(--shale-2); color: var(--chalk); }
+
 /* ------------------------------------------------------------- tape */
 .pane-title { font: 500 13px/1.3 var(--body); color: var(--dust); margin: 0 8px 10px; }
 .tape ul { list-style: none; margin: 0; padding: 0; }
@@ -136,4 +140,33 @@ input[type=range] { width: 100%; accent-color: var(--signal); }
   .tabs { width: 100%; }
   .tab { flex: 1; padding: 8px 6px; }
 }
+/* -------------------------------------------------------- positions */
+.positions { display: grid; gap: 22px; max-width: 1100px; }
+.pos-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+.pos-msg { margin: 0; }
+.pos-loading { color: var(--dust); }
+.pos-group-title { font: 500 14px var(--body); color: var(--dust); margin: 0 0 8px; }
+.pos-table { background: var(--shale); border-radius: 14px; overflow: hidden; }
+.pos-row { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, .8fr) minmax(0, .9fr) minmax(0, 1.3fr) 240px; gap: 16px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--seam); font-size: 14px; }
+.pos-row:first-child { border-top: 0; }
+.pos-cols { color: var(--dust); font-size: 12.5px; padding-top: 10px; padding-bottom: 10px; }
+.pos-title { font: 600 15px var(--display); display: grid; gap: 2px; }
+.pos-title small { font: 400 12.5px/1.4 var(--body); color: var(--dust); }
+.pos-worth { font-weight: 600; display: grid; }
+.pos-worth small { font-weight: 400; color: var(--dust); font-size: 12px; }
+.pos-status { color: var(--dust); }
+.pos-actions { display: flex; gap: 8px; justify-content: end; }
+.pos-btn { border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 13.5px; background: var(--signal); color: var(--bedrock); white-space: nowrap; }
+.pos-btn.ghost { background: none; color: var(--chalk); box-shadow: inset 0 0 0 1px var(--seam); }
+.pos-btn:disabled { opacity: .5; cursor: wait; }
+.pos-empty { display: grid; gap: 12px; justify-items: start; max-width: 52ch; padding-top: 12px; }
+.pos-empty .desk-sub { margin: 0 0 6px; }
+@media (max-width: 860px) {
+  .pos-cols { display: none; }
+  .pos-row { grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+  .pos-title, .pos-status, .pos-actions { grid-column: 1 / -1; }
+  .pos-actions { justify-content: start; }
+  .pos-row [data-label]::before { content: attr(data-label); display: block; color: var(--dust); font-size: 12px; font-weight: 400; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

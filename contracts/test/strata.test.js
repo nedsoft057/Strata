@@ -194,7 +194,9 @@ describe("StrataMarket (Protected Note + Autocall Yield)", () => {
     await time.increaseTo(Number(ep.expiry) + 60);
     await env.feed.push(P8(250), await time.latest());
     await mkt.settle(0, (await env.feed.latestRoundData())[0]);
+    expect(await mkt.notesOf(env.c.address)).to.deep.equal([1n]);
     await mkt.connect(env.c).claimNote(1);      // note claims first
+    expect(await mkt.notesOf(env.c.address)).to.deep.equal([]);
     await mkt.processNotes(0, 100);             // still counts the claimed note
     await mkt.connect(env.a).claimWriter(0, false);
     expect(await env.stock.balanceOf(mkt)).to.be.lte(2n);

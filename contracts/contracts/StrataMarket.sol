@@ -2,6 +2,7 @@
 pragma solidity ^0.8.28;
 
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
+import {ERC721Enumerable} from "@openzeppelin/contracts/token/ERC721/extensions/ERC721Enumerable.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -18,7 +19,7 @@ import {StrataBS} from "./lib/StrataBS.sol";
 ///         Black-Scholes with a utilization-based implied vol.
 ///         Invariant per epoch: notes' payouts + writers' payouts + fees ==
 ///         USDC deposited + stock deposited.
-contract StrataMarket is ERC721, Ownable, ReentrancyGuard {
+contract StrataMarket is ERC721Enumerable, Ownable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     uint256 internal constant WAD = 1e18;
@@ -316,4 +317,11 @@ contract StrataMarket is ERC721, Ownable, ReentrancyGuard {
     }
 
     function setTreasury(address t) external onlyOwner { treasury = t; }
+
+    /// @notice Note ids owned by `owner`, for the positions screen.
+    function notesOf(address owner_) external view returns (uint256[] memory ids) {
+        uint256 n = balanceOf(owner_);
+        ids = new uint256[](n);
+        for (uint256 i = 0; i < n; i++) ids[i] = tokenOfOwnerByIndex(owner_, i);
+    }
 }

@@ -7,6 +7,9 @@ const stocks = require("./stocks.json");
 
 const MAINNET_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const CAP_TOKENS = process.env.CAP_TOKENS || "200"; // per-epoch cap during the competition
+// Base implied vol per stock (from ~30d realized vol). Update weekly with setPricing.
+const SIGMA = { NVDAc: .50, GOOGLc: .32, METAc: .40, SPCXc: .60, TSLAc: .65, AMZNc: .33, AAPLc: .27,
+  MSTRc: .85, SNDKc: .70, ANTc: .55, MSFTc: .26, CRCLc: .80, INTCc: .55 };
 
 async function main() {
   const [me] = await ethers.getSigners();
@@ -37,6 +40,8 @@ async function main() {
     await tr.waitForDeployment(); await mk.waitForDeployment();
     const cap = ethers.parseUnits(CAP_TOKENS, 8);
     await (await tr.setParams(ethers.parseEther("0.75"), ethers.parseEther("0.05"), ethers.parseEther("0.075"), 7 * 86400, 26 * 3600, cap)).wait();
+    await (await mk.setPricing(ethers.parseEther(String(SIGMA[sym] ?? 0.5)), ethers.parseEther("0.6"),
+      ethers.parseEther("0.05"), ethers.parseEther("0.045"), ethers.parseEther("1.05"))).wait();
     await (await mk.setLimits(7 * 86400, 26 * 3600, 86400, ethers.parseEther("0.9"), ethers.parseEther("0.99"), ethers.parseEther("1.5"), ethers.parseEther("5"), cap)).wait();
     out[sym] = { stock, feed, usdc, tranche: await tr.getAddress(), market: await mk.getAddress() };
     console.log(sym, out[sym]);
