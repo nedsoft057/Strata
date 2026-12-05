@@ -6,6 +6,7 @@ import { tranche, note, writer, TRANCHE, MARKET, SIGMA } from './math.js'
 import { stocks, readPrices, DEPLOYMENTS, trancheAbi, marketAbi } from './chain.js'
 import { useStrata } from './useStrata.js'
 import Positions from './Positions.jsx'
+import Mark from './Mark.jsx'
 
 const tick = (s) => s.replace(/c$/, '')
 const pct = (x, d = 1) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(d)}%`
@@ -20,8 +21,10 @@ const PRODUCTS = [
 
 export default function App() {
   const [prices, setPrices] = useState({})
-  const [sym, setSym] = useState('NVDAc')
-  const [product, setProduct] = useState('tranche')
+  // deep links from the site: /app/?sym=TSLAc&product=note
+  const q = new URLSearchParams(window.location.search)
+  const [sym, setSym] = useState(stocks.some((s) => s.symbol === q.get('sym')) ? q.get('sym') : 'NVDAc')
+  const [product, setProduct] = useState(['tranche', 'note', 'yield'].includes(q.get('product')) ? q.get('product') : 'tranche')
   const [move, setMove] = useState(0.12)
   const [view, setView] = useState('trade')
 
@@ -38,10 +41,7 @@ export default function App() {
   return (
     <div className="shell">
       <header className="bar">
-        <div className="wordmark" aria-label="Strata">
-          <span className="seam s1" /><span className="seam s2" /><span className="seam s3" />
-          Strata
-        </div>
+        <a className="wordmark" href="/" aria-label="Strata home"><Mark tone="dark" size={28} />strata</a>
         <p className="bar-note">Structured products on tokenized stocks, settled by Chainlink on Base</p>
         <nav className="views" aria-label="Views">
           {[['trade', 'Trade'], ['positions', 'Positions']].map(([id, label]) => (
@@ -59,6 +59,7 @@ export default function App() {
             return (
               <li key={s.symbol}>
                 <button className={s.symbol === sym && view === 'trade' ? 'row on' : 'row'} onClick={() => { setSym(s.symbol); setView('trade') }} aria-pressed={s.symbol === sym}>
+                  <img className="row-logo" src={`/logos/${s.symbol}.png`} alt="" width="34" height="34" />
                   <span className="row-sym">{tick(s.symbol)}</span>
                   <span className="row-px">{usd(p)}</span>
                   <span className="row-name">{s.name.replace(/,? (Inc|Corporation|PBC|Platforms|Group|Inc\.).*$/, '')}</span>
@@ -142,7 +143,7 @@ function NoteDesk({ sym, spot, move, setMove }) {
   const at = n.at(1 + move)
   const layers = [
     { key: 'floor', label: 'Your floor (USDC)', color: 'var(--l-senior)', value: (r) => n.at(r).floor },
-    { key: 'upside', label: 'Your upside (stock)', color: 'var(--l-note)', value: (r) => n.at(r).upside },
+    { key: 'upside', label: 'Your upside (stock)', color: 'var(--l-junior)', value: (r) => n.at(r).upside },
   ]
   const usdIn = Number(amt) || 0
   return (
@@ -189,8 +190,8 @@ function YieldDesk({ sym, spot, move, setMove }) {
   const w = useMemo(() => writer({ strike: 1.05, days: 7, sigmaBase, util }), [sigmaBase, util])
   const at = w.at(1 + move)
   const layers = [
-    { key: 'stock', label: 'Your stock', color: 'var(--l-junior)', value: (r) => w.at(r).stock },
-    { key: 'prem', label: 'Premium earned (USDC)', color: 'var(--l-yield)', value: (r) => w.at(r).premium },
+    { key: 'stock', label: 'Your stock', color: 'var(--l-senior)', value: (r) => w.at(r).stock },
+    { key: 'prem', label: 'Premium earned (USDC)', color: 'var(--l-junior)', value: (r) => w.at(r).premium },
   ]
   const tokens = Number(amt) || 0
   return (

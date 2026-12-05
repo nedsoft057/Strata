@@ -5,8 +5,8 @@
   --seam: #33404f;
   --chalk: #e4e8ee;
   --dust: #93a0b1;
-  --l-senior: #6f8fb0;
-  --l-junior: #b9853f;
+  --l-senior: #7e9bba;
+  --l-junior: #c8893a;
   --l-note: #8c6bb1;
   --l-yield: #4e9a84;
   --signal: #e3d26f;
@@ -32,11 +32,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .desk { grid-area: desk; padding: 24px 28px 40px; min-width: 0; }
 
 /* -------------------------------------------------------------- bar */
-.wordmark { position: relative; font: 600 22px/1 var(--display); letter-spacing: -0.01em; padding-left: 30px; }
-.seam { position: absolute; left: 0; width: 22px; height: 4px; border-radius: 2px; }
-.s1 { top: 2px; background: var(--l-junior); }
-.s2 { top: 9px; background: var(--l-senior); }
-.s3 { top: 16px; background: var(--l-yield); }
+.wordmark { display: inline-flex; align-items: center; gap: 10px; font: 500 23px/1 var(--display); letter-spacing: -0.02em; color: var(--chalk); text-decoration: none; }
 .bar-note { margin: 0; color: var(--dust); font-size: 13px; flex: 1; }
 .wallet { border: 1px solid var(--seam); background: var(--shale); border-radius: 999px; padding: 8px 16px; font-weight: 500; font-size: 14px; }
 .wallet:hover { border-color: var(--dust); }
@@ -49,11 +45,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pane-title { font: 500 13px/1.3 var(--body); color: var(--dust); margin: 0 8px 10px; }
 .tape ul { list-style: none; margin: 0; padding: 0; }
 .row {
-  width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; text-align: left;
+  width: 100%; display: grid; grid-template-columns: 34px 1fr auto; grid-template-rows: auto auto; gap: 0 10px; align-items: center; text-align: left;
   border: 0; background: none; padding: 9px 10px; border-radius: 8px;
 }
 .row:hover { background: var(--shale); }
 .row.on { background: var(--shale-2); box-shadow: inset 3px 0 0 var(--signal); }
+.row-logo { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 9px; object-fit: cover; background: #fff; }
 .row-sym { font: 600 15px/1.3 var(--display); }
 .row-px { text-align: right; font-weight: 500; }
 .row-name, .row-vol { color: var(--dust); font-size: 12.5px; }

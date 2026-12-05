@@ -66,17 +66,6 @@ export const marketAbi = parseAbi([
   'function quote(uint256 usdcIn, uint256 floorFrac, uint256 strikeFrac) view returns ((uint256 sigma, uint256 callPrice, uint256 participation, uint256 tokens, uint256 available))',
 ])
 
-/** Live NAV for every stock with a Chainlink feed, straight from Base mainnet. */
-export async function readPrices() {
-  const res = await mainnet.multicall({
-    contracts: stocks.map((s) => ({ address: s.feed, abi: feedAbi, functionName: 'latestRoundData' })),
-    allowFailure: true,
-  })
-  const out = {}
-  res.forEach((r, i) => {
-    if (r.status === 'success') out[stocks[i].symbol] = { price: Number(r.result[1]) / 1e8, updatedAt: Number(r.result[3]) }
-  })
-  return out
-}
+export { readPrices } from './prices.js'
 
 export { stocks }
