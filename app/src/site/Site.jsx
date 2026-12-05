@@ -28,11 +28,10 @@ export default function Site() {
     <>
       <Nav />
       <main>
-        <Hero />
+        <Hero prices={prices} />
         <Band prices={prices} priceOf={priceOf} />
         <Products />
         <Playground />
-        <How />
         <Proof />
         <Stocks priceOf={priceOf} live={Object.keys(prices).length > 0} />
       </main>
@@ -46,30 +45,52 @@ function Nav() {
     <header className="nav">
       <a className="brand" href="/" aria-label="Strata home"><Mark tone="light" size={30} /><span>strata</span></a>
       <nav className="nav-links" aria-label="Sections">
-        <a href="#products">Products</a><a href="#how">How it works</a><a href="#proof">The math</a><a href={GITHUB}>GitHub</a>
+        <a href="#products">Products</a><a href="#try">Try it</a><a href="#proof">The math</a><a href={GITHUB}>GitHub</a>
       </nav>
       <a className="btn btn-ink" href="/app/">Open the terminal</a>
     </header>
   )
 }
 
-function Hero() {
+function Hero({ prices }) {
+  const nvda = prices.NVDAc?.price ?? Number(stocks.find((s) => s.symbol === 'NVDAc').nav)
+  const t = tranche({ u: 0.6, days: 7 })
+  const w = writer({ strike: 1.05, days: 7, sigmaBase: SIGMA.NVDAc, util: 0.6 })
   return (
     <section className="hero">
-      <p className="hero-kicker">Structured products on Base</p>
       <h1 className="hero-title"><span>Every stock,</span> <span>in layers.</span></h1>
       <p className="hero-sub">
-        Strata cuts a tokenized stock into the layer you want: a fixed rate, leverage, a floor under your USDC, or weekly premium.
-        Every payout is locked in before it's promised, and Chainlink settles it.
+        Pick a stock, then pick your layer. Sit on the floor and earn a fixed rate, ride the upside with leverage,
+        or collect premium off the top every week.
       </p>
       <div className="hero-ctas">
         <a className="btn btn-ink btn-lg" href="/app/">Open the terminal</a>
-        <a className="btn btn-ghost btn-lg" href="#how">See how it works</a>
+        <a className="btn btn-ghost btn-lg" href="#products">Explore the layers</a>
       </div>
-      <p className="hero-note">No liquidations. No borrowing. Live on 13 stocks.</p>
-      <div className="hero-stage" aria-hidden="true">
-        <img src="/scenes/cast.webp" alt="" width="1376" height="588" />
+      <div className="stage">
+        <picture>
+          <source media="(max-width: 700px)" srcSet="/scenes/hero-sm.webp" />
+          <img className="stage-img" src="/scenes/hero.webp" alt="A layered rock shaped like a rising stock chart. One character rides the rising top, one mines coins off the crust, one guards coins on the bottom layer." width="2000" height="1116" />
+        </picture>
+        <a className="chip chip-price" href="/app/?sym=NVDAc">
+          <img src="/logos/NVDAc.png" alt="" width="28" height="28" />
+          <span><b>NVDA</b><em>{usd(nvda)}</em></span>
+          <i className="live">Live</i>
+        </a>
+        <a className="chip chip-up" href="/app/?product=tranche">
+          <i className="dot dot-up" /><span className="chip-k">Upside layer</span>
+          <strong>{t.leverage.toFixed(1)}x NVDA</strong><span className="chip-s">Leverage, no liquidations</span>
+        </a>
+        <a className="chip chip-crust" href="/app/?product=yield">
+          <i className="dot dot-crust" /><span className="chip-k">Crust layer</span>
+          <strong>+{(w.premium * 100).toFixed(2)}% a week</strong><span className="chip-s">Premium from note buyers</span>
+        </a>
+        <a className="chip chip-floor" href="/app/?product=note">
+          <i className="dot dot-floor" /><span className="chip-k">Floor layer</span>
+          <strong>{(t.coupon * 100).toFixed(1)}% fixed</strong><span className="chip-s">Safe unless NVDA drops {(t.seniorSafeTo * 100).toFixed(0)}%</span>
+        </a>
       </div>
+      <p className="hero-note">Fully collateralized. Settled by Chainlink on Base. Live on 13 stocks.</p>
     </section>
   )
 }
@@ -170,7 +191,7 @@ function Playground() {
   }[kind]
   const clamp = (m) => Math.max(cfg.range[0], Math.min(cfg.range[1], m))
   return (
-    <section className="play" aria-label="Try the payoff">
+    <section className="play" id="try" aria-label="Try the payoff">
       <div className="play-head">
         <h2>Move the stock. Watch the layers.</h2>
         <p>This is the real payoff on NVDA, drawn the way the vault settles it. Drag across the chart.</p>
@@ -185,26 +206,6 @@ function Playground() {
         <StrataChart layers={cfg.layers} range={cfg.range} yMin={cfg.yMin} yMax={cfg.yMax} move={clamp(move)} onMove={setMove} marks={cfg.marks} />
         <dl className="play-read">{cfg.read().map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>
-    </section>
-  )
-}
-
-function How() {
-  const steps = [
-    ['Pick a stock', 'Thirteen tokenized stocks with live Chainlink prices, from NVDA to INTC.'],
-    ['Choose your layer', 'Note, tranche or yield. The terminal shows your exact payoff before you sign anything.'],
-    ['Deposit', 'USDC for notes, the stock token for tranches and yield. Caps keep every vault small while it is new.'],
-    ['Settle and claim', 'Each week the vault settles at the first Chainlink price after expiry. Claim it from Positions.'],
-  ]
-  return (
-    <section className="section" id="how">
-      <div className="section-head">
-        <h2>From stock to settled in four steps.</h2>
-        <p>Sign in with Base, and the whole flow lives in one terminal.</p>
-      </div>
-      <ol className="steps">
-        {steps.map(([h, p], i) => <li key={h}><span className="step-n">{i + 1}</span><h3>{h}</h3><p>{p}</p></li>)}
-      </ol>
     </section>
   )
 }
@@ -266,7 +267,7 @@ function Finale() {
           <p>Every stock, in layers. Built on Base.</p>
         </div>
         <div className="foot-cols">
-          <div><h4>Product</h4><a href="/app/">Terminal</a><a href="#products">Products</a><a href="#how">How it works</a></div>
+          <div><h4>Product</h4><a href="/app/">Terminal</a><a href="#products">Products</a><a href="#try">Try it</a></div>
           <div><h4>Project</h4><a href={GITHUB}>GitHub</a><a href={`${GITHUB}/blob/main/MATH.md`}>The math</a><a href="https://base.org">Built on Base</a></div>
         </div>
         <p className="foot-legal">Experimental and unaudited. Not available to US persons. Tokenized stocks are only available to eligible users outside the US. Nothing here is investment advice. © 2026 Strata</p>
