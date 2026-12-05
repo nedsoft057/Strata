@@ -3,7 +3,7 @@ import { useAccount, useConnect, useDisconnect } from 'wagmi'
 import { parseUnits } from 'viem'
 import StrataChart from './Strata.jsx'
 import { tranche, note, writer, TRANCHE, MARKET, SIGMA } from './math.js'
-import { stocks, readPrices, DEPLOYMENTS, trancheAbi, marketAbi } from './chain.js'
+import { stocks, readPrices, DEPLOYMENTS, trancheAbi, marketAbi, vaultClient } from './chain.js'
 import { useStrata } from './useStrata.js'
 import Positions from './Positions.jsx'
 import Mark from './Mark.jsx'
@@ -172,10 +172,12 @@ function NoteDesk({ sym, spot, move, setMove }) {
         ]}
         greeks={n.greeks} notional={usdIn}
         action="Buy note"
-        run={(s, d) => {
+        run={async (s, d) => {
           const a = parseUnits(amt || '0', 6)
-          return s.approveAndSend(d.usdc, a, d.market, marketAbi, 'buyNote',
-            [a, parseUnits(floor.toFixed(4), 18), parseUnits(strike.toFixed(4), 18), parseUnits((n.participation * 0.98).toFixed(6), 18)])
+          const f = parseUnits(floor.toFixed(4), 18), k = parseUnits(strike.toFixed(4), 18)
+          // price against the live pool, then allow 2% slippage on participation
+          const q = await vaultClient.readContract({ address: d.market, abi: marketAbi, functionName: 'quote', args: [a, f, k] })
+          return s.approveAndSend(d.usdc, a, d.market, marketAbi, 'buyNote', [a, f, k, (q.participation * 98n) / 100n])
         }}
       />}
     />

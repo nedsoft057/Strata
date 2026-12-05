@@ -40,8 +40,10 @@ async function tick(name, c, feed, isMarket, provider) {
       if (ep2.settled && !ep2.finalized) { await (await c.processNotes(e, 200)).wait(); console.log(`${name}: processed notes`); }
     }
   }
-  try { await (await c.startEpoch()).wait(); console.log(`${name}: started week ${cur + 1n}`); }
-  catch (err) {
+  try {
+    await c.startEpoch.staticCall(); // simulate first so nothing is sent when it would revert
+    await (await c.startEpoch()).wait(); console.log(`${name}: started week ${cur + 1n}`);
+  } catch (err) {
     let why = err.shortMessage || "not ready";
     try { why = c.interface.parseError(err.data).name; } catch {}
     const plain = { Empty: "no deposits yet", EpochLive: "current week still running", NotFinalized: "notes not processed" };
@@ -51,8 +53,8 @@ async function tick(name, c, feed, isMarket, provider) {
 
 async function main() {
   const net = process.env.NETWORK || "base";
-  const provider = new ethers.JsonRpcProvider(process.env.RPC || RPCS[net]);
-  const me = new ethers.NonceManager(new ethers.Wallet(process.env.PK, provider));
+  const provider = new ethers.JsonRpcProvider(process.env.RPC || RPCS[net], undefined, { cacheTimeout: -1 }); // fresh nonces between back-to-back txs
+  const me = new ethers.Wallet(process.env.PK, provider); // plain wallet: a failed simulation must not burn a nonce
   const dep = JSON.parse(fs.readFileSync(path.join(__dirname, "..", `deployments.${net}.json`)));
   for (const [sym, d] of Object.entries(dep)) {
     const feed = new ethers.Contract(d.feed, feedAbi, provider);

@@ -17,7 +17,7 @@ const E = (x) => ethers.parseEther(String(x));
 async function main() {
   const net = process.env.NETWORK || "baseSepolia";
   if (!process.env.PK) throw new Error("Set PK to your deploy wallet's private key");
-  const provider = new ethers.JsonRpcProvider(process.env.RPC || RPCS[net]);
+  const provider = new ethers.JsonRpcProvider(process.env.RPC || RPCS[net], undefined, { cacheTimeout: -1 }); // fresh nonces between back-to-back txs
   const me = new ethers.NonceManager(new ethers.Wallet(process.env.PK, provider));
   const addr = await me.getAddress();
   const chainId = (await provider.getNetwork()).chainId;
