@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Mark from '../Mark.jsx'
 import StrataChart from '../Strata.jsx'
+import Planet from './Planet.jsx'
 import { tranche, note, writer, SIGMA, MARKET } from '../math.js'
 import { readPrices, stocks } from '../prices.js'
 
@@ -31,7 +32,8 @@ export default function Site() {
         <Hero prices={prices} />
         <Band prices={prices} priceOf={priceOf} />
         <Products />
-        <Playground />
+        <World />
+        <Playground priceOf={priceOf} />
         <Proof />
         <Stocks priceOf={priceOf} live={Object.keys(prices).length > 0} />
       </main>
@@ -166,46 +168,117 @@ function Products() {
   )
 }
 
-function Playground() {
-  const [kind, setKind] = useState('tranche')
+const WINDOW_STOCKS = ['NVDAc', 'TSLAc', 'AAPLc', 'GOOGLc', 'METAc', 'MSFTc']
+
+function Playground({ priceOf }) {
+  const [sym, setSym] = useState('NVDAc')
+  const [kind, setKind] = useState('note')
   const [move, setMove] = useState(0.12)
+  const [floor, setFloor] = useState(0.95)
+  const stock = stocks.find((s) => s.symbol === sym)
+  const spot = priceOf(stock)
+  const sig = SIGMA[sym] ?? 0.5
   const t = useMemo(() => tranche({ u: 0.6, days: 7 }), [])
-  const n = useMemo(() => note({ floor: 0.95, strike: 1.05, days: 7, sigmaBase: SIGMA.NVDAc, util: 0.3 }), [])
-  const w = useMemo(() => writer({ strike: 1.05, days: 7, sigmaBase: SIGMA.NVDAc, util: 0.6 }), [])
+  const n = useMemo(() => note({ floor, strike: 1.05, days: 7, sigmaBase: sig, util: 0.3 }), [floor, sig])
+  const w = useMemo(() => writer({ strike: 1.05, days: 7, sigmaBase: sig, util: 0.6 }), [sig])
+  const T = tick(sym)
   const cfg = {
     tranche: {
       range: [-0.5, 0.5], yMax: 1.6, marks: [{ at: -t.seniorSafeTo, label: 'Senior starts losing' }],
       layers: [{ key: 'senior', label: 'Senior', color: 'var(--l-senior)', value: (r) => t.at(r).senior }, { key: 'junior', label: 'Junior', color: 'var(--l-junior)', value: (r) => t.at(r).junior }],
-      read: () => { const a = t.at(1 + move); return [['Senior', pct(a.seniorRet, 2)], ['Junior', pct(a.juniorRet)], ['Holding NVDA', pct(move)]] },
+      read: () => { const a = t.at(1 + move); return [['Senior return', pct(a.seniorRet, 2), 'senior'], ['Junior return', pct(a.juniorRet), 'junior'], [`Holding ${T}`, pct(move)]] },
+      terms: [['Senior rate', `${(t.coupon * 100).toFixed(2)}% APR`], ['Junior leverage', `${t.leverage.toFixed(2)}x`], ['Senior safe to', `-${(t.seniorSafeTo * 100).toFixed(1)}%`], ['Term', '7 days']],
+      amount: [`1`, T], cta: 'Deposit as junior',
     },
     note: {
       range: [-0.3, 0.3], yMax: 1.9, marks: [{ at: 0.05, label: 'Strike' }],
-      layers: [{ key: 'floor', label: 'Floor (USDC)', color: 'var(--l-senior)', value: (r) => n.at(r).floor }, { key: 'up', label: 'Upside', color: 'var(--l-junior)', value: (r) => n.at(r).upside }],
-      read: () => [['Note', pct(n.at(1 + move).ret)], ['Worst case', '-5.0%'], ['Holding NVDA', pct(move)]],
+      layers: [{ key: 'floor', label: 'Your floor (USDC)', color: 'var(--l-senior)', value: (r) => n.at(r).floor }, { key: 'up', label: 'Your upside', color: 'var(--l-junior)', value: (r) => n.at(r).upside }],
+      read: () => [['Note return', pct(n.at(1 + move).ret), 'junior'], ['On $1,000', usd(1000 * n.at(1 + move).total)], [`Holding ${T}`, pct(move)]],
+      terms: [['Upside participation', `${(n.participation * 100).toFixed(0)}%`], ['Worst case', usd(1000 * floor)], ['Implied vol', `${(n.sigma * 100).toFixed(1)}%`], ['Term', '7 days']],
+      amount: ['1,000', 'USDC'], cta: 'Buy note',
     },
     yield: {
       range: [-0.2, 0.2], yMin: 0.78, yMax: 1.22, marks: [{ at: MARKET.barrier - 1, label: 'Autocall' }],
-      layers: [{ key: 'stock', label: 'Your stock', color: 'var(--l-senior)', value: (r) => w.at(r).stock }, { key: 'prem', label: 'Premium', color: 'var(--l-junior)', value: (r) => w.at(r).premium }],
-      read: () => { const a = w.at(1 + move); return [['Week', pct(a.ret, 2)], ['Premium', pct(w.premium, 2)], ['Holding NVDA', pct(move)]] },
+      layers: [{ key: 'stock', label: 'Your stock', color: 'var(--l-senior)', value: (r) => w.at(r).stock }, { key: 'prem', label: 'Premium (USDC)', color: 'var(--l-junior)', value: (r) => w.at(r).premium }],
+      read: () => { const a = w.at(1 + move); return [['Week return', pct(a.ret, 2), 'junior'], [`Holding ${T}`, pct(move)], ['Next week', a.called ? 'Autocalled' : 'Rolls over']] },
+      terms: [['Premium this week', `${(w.premium * 100).toFixed(2)}%`], ['Annualized', `${(w.apr * 100).toFixed(0)}%`], ['Upside capped at', '+5% a week'], ['Autocall', '+5% weekly close']],
+      amount: ['1', T], cta: 'Deposit stock',
     },
   }[kind]
   const clamp = (m) => Math.max(cfg.range[0], Math.min(cfg.range[1], m))
   return (
-    <section className="play" id="try" aria-label="Try the payoff">
+    <section className="play" id="try" aria-label="The Strata terminal">
       <div className="play-head">
-        <h2>Move the stock. Watch the layers.</h2>
-        <p>This is the real payoff on NVDA, drawn the way the vault settles it. Drag across the chart.</p>
-        <div className="play-tabs" role="group" aria-label="Product">
-          {[['tranche', 'Tranches'], ['note', 'Protected note'], ['yield', 'Autocall yield']].map(([id, l]) => (
-            <button key={id} className={kind === id ? 'on' : ''} aria-pressed={kind === id} onClick={() => { setKind(id); setMove((m) => clamp(m)) }}>{l}</button>
-          ))}
+        <h2>The terminal, live.</h2>
+        <p>Real prices, real payoffs, the same screen you trade on. Pick a stock, pick a layer, drag the price.</p>
+      </div>
+      <div className="win" role="group" aria-label="Strata terminal preview">
+        <div className="win-bar">
+          <span className="win-dots"><i /><i /><i /></span>
+          <span className="win-brand"><Mark tone="dark" size={18} />strata</span>
+          <span className="win-pills"><b>Trade</b><span>Positions</span></span>
+          <a className="win-sign" href={`/app/?sym=${sym}&product=${kind}`}>Sign in with Base</a>
+        </div>
+        <div className="win-body">
+          <aside className="win-list" aria-label="Stocks">
+            {WINDOW_STOCKS.map((id) => {
+              const st = stocks.find((x) => x.symbol === id)
+              return (
+                <button key={id} className={id === sym ? 'on' : ''} aria-pressed={id === sym} onClick={() => setSym(id)}>
+                  <img src={`/logos/${id}.png`} alt="" width="28" height="28" />
+                  <span><b>{tick(id)}</b><small>{shortName(st.name)}</small></span>
+                  <em>{usd(priceOf(st))}</em>
+                </button>
+              )
+            })}
+          </aside>
+          <div className="win-main">
+            <div className="win-head">
+              <img src={`/logos/${sym}.png`} alt="" width="40" height="40" />
+              <div><h3>{T} <span>{usd(spot)}</span></h3><p>{stock.name}</p></div>
+              <div className="win-tabs" role="group" aria-label="Product">
+                {[['tranche', 'Tranches'], ['note', 'Protected note'], ['yield', 'Autocall yield']].map(([id, l]) => (
+                  <button key={id} className={kind === id ? 'on' : ''} aria-pressed={kind === id} onClick={() => { setKind(id); setMove((m) => Math.max(-0.2, Math.min(0.2, m))) }}>{l}</button>
+                ))}
+              </div>
+            </div>
+            <div className="win-grid">
+              <div className="win-chart">
+                <div className="play-legend">{cfg.layers.map((l) => <span key={l.key}><i style={{ background: l.color }} />{l.label}</span>)}<span><i className="dash" />Holding the stock</span></div>
+                <StrataChart layers={cfg.layers} range={cfg.range} yMin={cfg.yMin} yMax={cfg.yMax} move={clamp(move)} onMove={setMove} marks={cfg.marks} />
+                <dl className="play-read">{cfg.read().map(([k, v, tone]) => <div key={k} className={tone ? `tone-${tone}` : ''}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                {kind === 'note' && (
+                  <label className="win-slider"><span>Floor <b>{(floor * 100).toFixed(0)}%</b></span>
+                    <input type="range" min="0.9" max="0.99" step="0.01" value={floor} onChange={(e) => setFloor(Number(e.target.value))} /></label>
+                )}
+              </div>
+              <div className="win-ticket">
+                <span className="win-amount"><b>{cfg.amount[0]}</b><em>{cfg.amount[1]}</em></span>
+                <dl>{cfg.terms.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+                <a className="win-go" href={`/app/?sym=${sym}&product=${kind}`}>{cfg.cta}</a>
+                <p>Fully collateralized and settled by Chainlink.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-      <div className="play-board">
-        <div className="play-legend">{cfg.layers.map((l) => <span key={l.key}><i style={{ background: l.color }} />{l.label}</span>)}<span><i className="dash" />Holding the stock</span></div>
-        <StrataChart layers={cfg.layers} range={cfg.range} yMin={cfg.yMin} yMax={cfg.yMax} move={clamp(move)} onMove={setMove} marks={cfg.marks} />
-        <dl className="play-read">{cfg.read().map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    </section>
+  )
+}
+
+function World() {
+  return (
+    <section className="world" aria-label="Every stock in layers">
+      <div className="world-copy">
+        <h2>Thirteen stocks. One world of layers.</h2>
+        <p>Every stock on Strata turns around the same three layers. The crust pays yield, the upside takes the climb, the floor holds steady.</p>
+        <ul className="world-key">
+          <li><i style={{ background: '#ECEEF1' }} />Crust<span>Weekly premium</span></li>
+          <li><i style={{ background: 'var(--ochre)' }} />Upside<span>Leverage and note upside</span></li>
+          <li><i style={{ background: 'var(--slate)' }} />Floor<span>Fixed rate and protection</span></li>
+        </ul>
       </div>
+      <Planet />
     </section>
   )
 }
