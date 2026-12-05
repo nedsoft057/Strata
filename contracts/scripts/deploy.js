@@ -1,6 +1,9 @@
 // Deploy Strata vaults for a list of stocks.
 //   Mainnet:  STOCKS=NVDAc,TSLAc,AAPLc PK=0x... npx hardhat run scripts/deploy.js --network base
 //   Sepolia:  same with --network baseSepolia (deploys mock stocks + mock feeds at live mainnet prices)
+// Optional:
+//   TREASURY=0x...  where protocol fees go (e.g. a cold AirGap address). Defaults to the deployer.
+//   OWNER=0x...     hand ownership to this address after setup. Leave unset to keep the deployer as owner.
 const fs = require("fs");
 const { ethers, network } = require("hardhat");
 const stocks = require("./stocks.json");
@@ -15,6 +18,8 @@ async function main() {
   const [me] = await ethers.getSigners();
   const want = (process.env.STOCKS || "NVDAc,TSLAc,AAPLc,GOOGLc,METAc").split(",");
   const test = network.name !== "base";
+  const treasury = process.env.TREASURY || me.address;
+  const owner = process.env.OWNER;
   console.log(`Deploying ${want.join(", ")} on ${network.name} from ${me.address}`);
 
   let usdc = MAINNET_USDC;
@@ -36,17 +41,22 @@ async function main() {
     const tr = await (await ethers.getContractFactory("StrataTranche"))
       .deploy(stock, feed, sym, "", me.address);
     const mk = await (await ethers.getContractFactory("StrataMarket"))
-      .deploy(stock, usdc, feed, me.address, me.address, `Strata ${sym} Note`, `sNOTE-${sym}`);
+      .deploy(stock, usdc, feed, treasury, me.address, `Strata ${sym} Note`, `sNOTE-${sym}`);
     await tr.waitForDeployment(); await mk.waitForDeployment();
     const cap = ethers.parseUnits(CAP_TOKENS, 8);
     await (await tr.setParams(ethers.parseEther("0.75"), ethers.parseEther("0.05"), ethers.parseEther("0.075"), 7 * 86400, 26 * 3600, cap)).wait();
     await (await mk.setPricing(ethers.parseEther(String(SIGMA[sym] ?? 0.5)), ethers.parseEther("0.6"),
       ethers.parseEther("0.05"), ethers.parseEther("0.045"), ethers.parseEther("1.05"))).wait();
     await (await mk.setLimits(7 * 86400, 26 * 3600, 86400, ethers.parseEther("0.9"), ethers.parseEther("0.99"), ethers.parseEther("1.5"), ethers.parseEther("5"), cap)).wait();
+    if (owner) {
+      await (await tr.transferOwnership(owner)).wait();
+      await (await mk.transferOwnership(owner)).wait();
+    }
     out[sym] = { stock, feed, usdc, tranche: await tr.getAddress(), market: await mk.getAddress() };
     console.log(sym, out[sym]);
   }
   fs.writeFileSync(`deployments.${network.name}.json`, JSON.stringify(out, null, 1));
+  console.log(`\nFees go to ${treasury}. Owner: ${owner || me.address}`);
   console.log(`\nVITE_DEPLOYMENTS='${JSON.stringify(out)}'`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });
