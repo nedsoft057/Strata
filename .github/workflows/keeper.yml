@@ -11,5 +11,5 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
-      - run: npx hardhat run scripts/keeper.js --network base
-        env: { PK: "${{ secrets.KEEPER_PK }}", BASE_RPC: "${{ secrets.BASE_RPC }}" }
+      - run: node deploy/keeper.js
+        env: { NETWORK: base, PK: "${{ secrets.KEEPER_PK }}", RPC: "${{ secrets.BASE_RPC }}" }

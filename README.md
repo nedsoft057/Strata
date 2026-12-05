@@ -28,8 +28,8 @@ Every vault is fully collateralized: payouts to both sides always add up to what
 # contracts
 cd contracts && npm install && npx hardhat test
 
-# deploy (mainnet uses the real Coinbase stock tokens and Chainlink feeds)
-STOCKS=NVDAc,TSLAc,AAPLc PK=<your key> npx hardhat run scripts/deploy.js --network base
+# deploy without Hardhat (works on a phone in Termux; mainnet uses the real Coinbase stock tokens and Chainlink feeds)
+NETWORK=base PK=<deploy key> TREASURY=<fee address> STOCKS=NVDAc,TSLAc node deploy/deploy.js
 
 # app
 cd app && npm install && cp .env.example .env   # paste VITE_DEPLOYMENTS + your Builder Code
