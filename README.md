@@ -36,6 +36,26 @@ cd app && npm install && cp .env.example .env   # paste VITE_DEPLOYMENTS + your 
 npm run dev
 ```
 
+## Tests
+
+446 contract tests, all passing:
+
+| Suite | Tests | What it proves |
+|---|---|---|
+| Black-Scholes onchain | 182 | Every scipy reference case, CDF properties, intrinsic value at expiry, no-arbitrage bounds |
+| Tranche settlement grid | 50 | 5 senior shares x 10 price moves: value conserved, waterfall exact |
+| Tranche behaviour | 32 | Caps, withdrawals, timing, settlement guards, emergency unwind, tradable receipts, pro rata, admin |
+| Note and yield grid | 72 | 4 floors x 3 strikes x 6 moves: floor always paid, payout formula exact, vault emptied, fee exact |
+| Note and yield behaviour | 46 | Pricing, every rejected purchase, NFT notes, batching, autocall boundary, rolling, admin, decimals |
+| Oracle | 9 | Scaling, staleness, first round after expiry, cherry-pick rejection |
+| Randomized stress | 40 | Random multi-user weeks; nothing is ever created or lost |
+| Original suite | 15 | End-to-end lifecycles |
+
+```bash
+cd contracts && npx hardhat test                               # all 446
+FUZZ_RUNS=250 npx hardhat test test/fuzz.test.js               # 500-week soak
+```
+
 ## Status
 
 Experimental and unaudited. Deposits are capped per epoch. Not available to US persons. Tokenized stocks are only available to eligible users outside the US.

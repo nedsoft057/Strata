@@ -35,3 +35,10 @@ contract BSHarness {
     function cdf(int256 x) external pure returns (int256) { return StrataBS.cdf(__sd(x)).unwrap(); }
     function __sd(int256 x) private pure returns (SD) { return SD.wrap(x); }
 }
+
+import {IAggregatorV3, StrataOracle} from "../lib/StrataOracle.sol";
+
+contract OracleHarness {
+    function spot(IAggregatorV3 feed, uint256 maxAge) external view returns (uint256 p, uint256 upd) { return StrataOracle.spot(feed, maxAge); }
+    function settlement(IAggregatorV3 feed, uint80 id, uint256 expiry) external view returns (uint256) { return StrataOracle.settlement(feed, id, expiry); }
+}
