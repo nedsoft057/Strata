@@ -139,7 +139,23 @@ function NoteDesk({ sym, spot, move, setMove }) {
   const [strike, setStrike] = useState(1.05)
   const [amt, setAmt] = useState('1000')
   const sigmaBase = SIGMA[sym] ?? 0.5
-  const n = useMemo(() => note({ floor, strike, days: 7, sigmaBase, util: 0.3 }), [floor, strike, sigmaBase])
+  const [live, setLive] = useState(null)
+  // ask the contract for the real price whenever the terms change (debounced)
+  useEffect(() => {
+    const d = DEPLOYMENTS[sym]
+    setLive(null)
+    if (!d?.market || !(Number(amt) > 0)) return
+    let off = false
+    const id = setTimeout(async () => {
+      try {
+        const q = await vaultClient.readContract({ address: d.market, abi: marketAbi, functionName: 'quote',
+          args: [parseUnits(amt, 6), parseUnits(floor.toFixed(4), 18), parseUnits(strike.toFixed(4), 18)] })
+        if (!off) setLive({ sigma: Number(q.sigma) / 1e18, participation: Number(q.participation) / 1e18 })
+      } catch { /* no live week yet: keep the estimate */ }
+    }, 300)
+    return () => { off = true; clearTimeout(id) }
+  }, [sym, floor, strike, amt])
+  const n = useMemo(() => note({ floor, strike, days: 7, sigmaBase, util: 0.3, live }), [floor, strike, sigmaBase, live])
   const at = n.at(1 + move)
   const layers = [
     { key: 'floor', label: 'Your floor (USDC)', color: 'var(--l-senior)', value: (r) => n.at(r).floor },
@@ -165,7 +181,7 @@ function NoteDesk({ sym, spot, move, setMove }) {
       ticket={<Ticket
         sym={sym} amount={amt} setAmount={setAmt} unit="USDC" usdValue={usdIn}
         terms={[
-          ['Upside participation', pctU(n.participation, 0) + (n.participation >= MARKET.maxPart ? ' (cap)' : '')],
+          [live ? 'Upside participation (live quote)' : 'Upside participation (estimate)', pctU(n.participation, 0) + (n.participation >= MARKET.maxPart ? ' (cap)' : '')],
           ['Worst case', usd(usdIn * floor)],
           ['Implied vol', pctU(n.sigma, 1)],
           ['Term', '7 days'],

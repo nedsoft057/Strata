@@ -59,10 +59,11 @@ export function tranche({ u, days }) {
 export const MARKET = { markup: 0.6, fee: 0.05, barrier: 1.05, maxPart: 5, days: 7 }
 export const impliedVol = (base, util) => base * (1 + MARKET.markup * util * util)
 
-export function note({ floor, strike, days, sigmaBase, util }) {
-  const sigma = impliedVol(sigmaBase, util)
+// live: optional onchain quote { sigma, participation } that overrides the estimate
+export function note({ floor, strike, days, sigmaBase, util, live }) {
+  const sigma = live ? live.sigma : impliedVol(sigmaBase, util)
   const c = bsCall(strike, sigma, days)
-  const part = Math.min((1 - floor) / c, MARKET.maxPart)
+  const part = live ? live.participation : Math.min((1 - floor) / c, MARKET.maxPart)
   const g = callGreeks(strike, sigma, days)
   return {
     sigma, callPrice: c, participation: part,
